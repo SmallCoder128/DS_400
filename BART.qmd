@@ -843,16 +843,30 @@ When two curves overlap a lot it just means that there were a lot of draws in th
 
 **7.** Explain the difference between "Predicted reentry" and "Chance it is best."
 
-Predicted reentry describes the
+Predicted reentry describes the mean of the 95% confidence interval of renentering the homelessness assistance system while the chance it is best looks at the probability that the predicted reentry is worse.
 
 8.Click "Single adult, health + substance." The app recommends Transitional Housing and shows a Cost note.
 
 a.  In your own words, what does the cost note say?
 
+    The cost note says that RRH is significantly cheaper and it's possible that it is only just as good as the other option and not better than the other option.
+
 b.  Using the table on the "Predicted reentry" tab, compare Transitional Housing with Rapid Re-Housing. How much more does TH cost per household, and how much lower is its predicted reentry?
+
+    The predicted reentry on transitional housing is 4.6% lower and the price is \$614 higher than RRH
 
 c.  Suppose a program serves 100 households like this one. About how much extra would it spend on TH instead of RRH, and about how many fewer households would return to services? Divide to get the approximate cost per avoided reentry.
 
+    If we used TH we could expect around 67 people to return and with RRH about 71 we would see a total of four households less return with TH.
+
+    That difference of four households would cost \$15,350 per household
+
+    (1414\*100) - (800\*100) / 4 = 15,350
+
 d.  Would you recommend the cheaper service? Explain using both the cost and the 95% interval for the difference (hint: look at the "Which is best?" tab).
 
+    Chance it is best of 81% is a claim that makes you think that it should be worth using, however the chance it is best does not claim how much better it only says it is some number better in regards to predicted reentry possibility. Given how much more expensive it is and how difficult it can be to get funding in this state I think I would very likely recommend RRH given all the information I currently have.
+
 **9.** On the "Households like this" tab, compare the curve for your household with the group average. Why is the group curve narrower, and what does the dashed line at zero tell you?
+
+The curve of this house hold is less concentrated on the average and is less certain. It tracks slightly more strongly into the favoring TH side. The group curve is narrower because there's more data to work off of and thus more certainty. The dashed line at zero tells us where the break in trade off is. Anything to the left of the line indicates that TH is some amount better than RRH.

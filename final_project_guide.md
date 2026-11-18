@@ -46,9 +46,11 @@ I'll be using naive bayes to classify which person is entering scores such that 
 
 Give the link below. Add a sentence or two on why each source is relevant to your project.
 
-1.   <https://pmc.ncbi.nlm.nih.gov/articles/PMC10282031/>
+1.  <https://pmc.ncbi.nlm.nih.gov/articles/PMC10282031/>
 
-    This paper studies how CNNs identify people which while completely different may give some good metrics on what an 'accurate' model looks like.
+```         
+This paper studies how CNNs identify people which while completely different may give some good metrics on what an 'accurate' model looks like.
+```
 
 2.  [https://openurl.ebsco.com/viewer?sid=ebsco%3Aplink%3Acrawler-gcd&id=ebsco%3Agcd%3A117633331&crl=f&jrnl=09208542&link_origin=scholar.google.co](https://openurl.ebsco.com/viewer?sid=ebsco%3Aplink%3Acrawler-gcd&id=ebsco%3Agcd%3A117633331&crl=f&jrnl=09208542&link_origin=scholar.google.com){.uri}[m](https://openurl.ebsco.com/viewer?sid=ebsco%3Aplink%3Acrawler-gcd&id=ebsco%3Agcd%3A117633331&crl=f&jrnl=09208542&link_origin=scholar.google.com)
 
