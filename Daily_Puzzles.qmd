@@ -1,0 +1,177 @@
+---
+title: "EDA_Daily_Puzzles"
+format: html
+editor: visual
+---
+
+```{r}
+library(tidyverse)
+library(dplyr)
+library(here)
+library(ggplot2)
+library(googlesheets4)
+library(plotly)
+```
+
+```{r}
+#puzzles <- read_csv(here("DailyDillyDallies.csv"))
+sheet_url <- "https://docs.google.com/spreadsheets/d/1gxGf_Z80uFEjL-gd3jwDROnER9kvKS0WPJeoxzcBn9Q/edit?usp=sharing"
+
+puzzles <- read_sheet(sheet_url)
+
+puzzles <- puzzles |> 
+  select(-Mag_score)
+```
+
+```{r}
+ggplot(puzzles, aes(x = Date, y = Krillion_Score, fill = Name)) + 
+  geom_col(position = "dodge") 
+```
+
+```{r}
+puzzles$Chess_Lives <- gsub("N/A", 0, puzzles$Chess_Lives)
+puzzles$Timegussr_score <- gsub("N/A", 0, puzzles$Timegussr_score)
+```
+
+```{r}
+puzzles$Chess_Lives <- as.numeric(puzzles$Chess_Lives)
+puzzles$Timegussr_score <- as.numeric(puzzles$Timegussr_score)
+puzzles$Date <- as.Date(puzzles$Date, format = "%m/%d/%Y")
+
+puzzles <- puzzles %>% replace(is.na(.), 0)
+
+normal_puzzles <- puzzles |>
+  mutate(norm_wordle = Wordle_Score/6) |> 
+  mutate(norm_krill = Krillion_Score/700) |>  
+  mutate(norm_chess = Chess_Lives/5) |> 
+  mutate(norm_time = Timegussr_score/50000)
+
+
+normal_puzzles <- normal_puzzles |> 
+  mutate(total_score = round(100*(norm_wordle + norm_krill + norm_chess + norm_time), digits = 2))
+```
+
+```{r}
+ttl<-ggplot(normal_puzzles, aes(x=Date, y=total_score, color = Name))+
+    geom_point()+
+    geom_line()
+
+ggplotly(ttl)
+```
+
+```{r}
+lead <- normal_puzzles |> 
+  group_by(Date) |> 
+  slice_max(total_score, n = 1, with_ties = FALSE) |> 
+  ungroup() |> 
+  transmute(Date, leader = Name)
+
+palette <- scales::hue_pal()(n_distinct(normal_puzzles$Name))
+names(palette) <- sort(unique(normal_puzzles$Name))
+```
+
+```{r}
+ggplot(normal_puzzles, aes(x=Date, y=total_score, color = Name)) +
+  geom_point() + 
+  geom_line() +
+  geom_tile(data = lead, aes(x = Date, y = 0, fill = leader), height = 5, inherit.aes = FALSE)+
+  scale_color_manual(values = palette) +
+  scale_fill_manual(values = palette, name = "Leader")
+
+```
+
+```{r}
+leads <- normal_puzzles |> 
+  group_by(Date) |> 
+  slice_max(Krillion_Score, n = 1, with_ties = FALSE) |> 
+  ungroup() |> 
+  transmute(Date, leader = Name)
+
+palette_1 <- scales::hue_pal()(n_distinct(normal_puzzles$Name))
+names(palette_1) <- sort(unique(normal_puzzles$Name))
+```
+
+```{r}
+ggplot(normal_puzzles, aes(x=Date, y=Krillion_Score, color = Name)) +
+  geom_point() + 
+  geom_line() +
+  geom_tile(data = leads, aes(x = Date, y = 0, fill = leader), height = 5, inherit.aes = FALSE)+
+  scale_color_manual(values = palette_1) +
+  scale_fill_manual(values = palette_1, name = "Leader")
+```
+
+```{r}
+ggplot(normal_puzzles, aes(x = Date, y = Wordle_Score, color=Name))+ 
+  geom_line() + 
+  geom_point()
+
+ggplot(normal_puzzles, aes(x = Date, y = Krillion_Score, color=Name))+ 
+  geom_line() + 
+  geom_point()
+
+ggplot(normal_puzzles, aes(x = Date, y = Chess_Lives, color=Name))+ 
+  geom_line() + 
+  geom_point()
+
+ggplot(normal_puzzles, aes(x = Date, y = Timegussr_score, color=Name))+ 
+  geom_line() + 
+  geom_point()
+```
+
+```{r}
+library(bayesrules)
+library(e1071)
+
+naive_model <- naiveBayes(Name ~ Wordle_Score + Krillion_Score + Chess_Lives + Timegussr_score, data = normal_puzzles)
+
+naive_model
+```
+
+```{r}
+normal_puzzles <- normal_puzzles |> 
+  mutate(predicted_name = predict(naive_model, newdata = normal_puzzles))
+```
+
+```{r}
+library(janitor)
+
+normal_puzzles |> 
+  tabyl(Name, predicted_name) |> 
+  adorn_percentages("row") |> 
+  adorn_pct_formatting(digits = 2) |> 
+  adorn_ns()
+```
+
+```{r}
+diff <- normal_puzzles |> 
+  filter(Name != predicted_name)
+```
+
+```{r}
+players <- normal_puzzles |> 
+  group_by(Name) |> 
+  summarise(avg_wrd = mean(Wordle_Score),
+            avg_krl = mean(Krillion_Score),
+            avg_chs = mean(Chess_Lives),
+            avg_time = mean(Timegussr_score),
+            avg_n_wrd = mean(norm_wordle),
+            avg_n_krl = mean(norm_krill),
+            avg_n_chs = mean(norm_chess),
+            avg_n_time = mean(norm_time))
+
+players
+```
+
+```{r}
+ggplot(normal_puzzles, aes(x=Wordle_Score, color = Name)) + 
+  geom_density()
+
+ggplot(normal_puzzles, aes(x=Krillion_Score, color = Name)) + 
+  geom_density()
+
+ggplot(normal_puzzles, aes(x=Chess_Lives, color = Name)) + 
+  geom_density()
+
+ggplot(normal_puzzles, aes(x=Timegussr_score, color = Name)) + 
+  geom_density()
+```

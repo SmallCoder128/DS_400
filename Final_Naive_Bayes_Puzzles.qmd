@@ -1,0 +1,150 @@
+---
+title: "Final_Naive_Bayes"
+format: 
+  html: 
+    embed-resources: true
+editor: visual
+---
+
+```{r, warning = FALSE}
+library(tidyverse)
+library(dplyr)
+library(here)
+library(ggplot2)
+library(googlesheets4)
+library(plotly)
+library(bayesrules)
+library(e1071)
+library(janitor)
+```
+
+## Research Question
+
+This semester Tallen, Cody and I have been doing daily puzzle games to get our minds running in the morning. It started last semester with just Cody and myself doing Wordle every morning and comparing scores and thought processes. This semester Tallen began to do the daily Wordle with us. At roughly the same time the semester started Krillion came out and gave us a second game to play in the morning. The first few weeks of Bayes went by and some of the discussion gave us an idea. Could we tell who was playing by their scores? So we began collecting data and added a few games, the chess daily puzzle and timegussr to the mix. Several weeks into DS 400 Naive bayes came up and I knew that was the tool we needed. So-
+
+Can a naive bayes model correctly predict a player from their daily puzzle game scores?
+
+## Data 
+
+Our data was hand collected and put in a google sheet daily. School was the priority so some days have missing data for some players or no data at all. The data has 6 columns Name (name of player), Date, Wordle_Score (Calculated by subtracting your number of guesses from 7), Krillion_Score (Value given by the game), Chess_Lives (number of lives left on the daily chess puzzle), and Timeguessr Score (Value given by the game).
+
+The package googlesheets4 pulls the data directly from the google sheet.
+
+```{r}
+sheet_url <- "https://docs.google.com/spreadsheets/d/1gxGf_Z80uFEjL-gd3jwDROnER9kvKS0WPJeoxzcBn9Q/edit?usp=sharing"
+
+puzzles <- read_sheet(sheet_url)
+
+puzzles <- puzzles |> 
+  select(-Mag_score) |> 
+  filter(Name != "Izack")
+```
+
+### Data Cleaning 
+
+```{r}
+puzzles$Chess_Lives <- gsub("N/A", 0, puzzles$Chess_Lives)
+puzzles$Timegussr_score <- gsub("N/A", 0, puzzles$Timegussr_score)
+```
+
+```{r}
+puzzles$Chess_Lives <- as.numeric(puzzles$Chess_Lives)
+puzzles$Timegussr_score <- as.numeric(puzzles$Timegussr_score)
+puzzles$Date <- as.Date(puzzles$Date, format = "%m/%d/%Y")
+
+puzzles <- puzzles %>% replace(is.na(.), 0)
+
+normal_puzzles <- puzzles |>
+  mutate(norm_wordle = Wordle_Score/6) |> 
+  mutate(norm_krill = Krillion_Score/700) |>  
+  mutate(norm_chess = Chess_Lives/5) |> 
+  mutate(norm_time = Timegussr_score/50000)
+
+
+normal_puzzles <- normal_puzzles |> 
+  mutate(total_score = round(100*(norm_wordle + norm_krill + norm_chess + norm_time), digits = 2))
+```
+
+#### Cumulative graph and Brief EDA
+
+```{r}
+lead <- normal_puzzles |> 
+  group_by(Date) |> 
+  slice_max(total_score, n = 1, with_ties = FALSE) |> 
+  ungroup() |> 
+  transmute(Date, leader = Name)
+
+palette <- scales::hue_pal()(n_distinct(normal_puzzles$Name))
+names(palette) <- sort(unique(normal_puzzles$Name))
+
+
+ggplot(normal_puzzles, aes(x=Date, y=total_score, color = Name)) +
+  geom_point() + 
+  geom_line() +
+  geom_tile(data = lead, aes(x = Date, y = 0, fill = leader), height = 5, inherit.aes = FALSE)+
+  scale_color_manual(values = palette) +
+  scale_fill_manual(values = palette, name = "Leader")
+```
+
+```{r}
+ggplot(normal_puzzles, aes(x = Date, y = Wordle_Score, color=Name))+ 
+  geom_line() + 
+  geom_point()
+
+ggplot(normal_puzzles, aes(x = Date, y = Krillion_Score, color=Name))+ 
+  geom_line() + 
+  geom_point()
+
+ggplot(normal_puzzles, aes(x = Date, y = Chess_Lives, color=Name))+ 
+  geom_line() + 
+  geom_point()
+
+ggplot(normal_puzzles, aes(x = Date, y = Timegussr_score, color=Name))+ 
+  geom_line() + 
+  geom_point()
+```
+
+## Modeling Using Naive Bayes
+
+```{r}
+naive_model <- naiveBayes(Name ~ Wordle_Score + Krillion_Score + Chess_Lives + Timegussr_score, data = normal_puzzles)
+
+naive_model
+```
+
+Just looking at the Model output we can already see something that is going to cause issues later, namely that 3 out of 4 of Cody and Tallen's means are very close.
+
+```{r}
+normal_puzzles <- normal_puzzles |> 
+  mutate(predicted_name = predict(naive_model, newdata = normal_puzzles))
+```
+
+```{r}
+normal_puzzles |> 
+  tabyl(Name, predicted_name) |> 
+  adorn_percentages("row") |> 
+  adorn_pct_formatting(digits = 2) |> 
+  adorn_ns()
+```
+
+The rows are the actual value and the column is the perdicted value.
+
+```{r}
+ggplot(normal_puzzles, aes(x=Wordle_Score, color = Name)) + 
+  geom_density()
+
+ggplot(normal_puzzles, aes(x=Krillion_Score, color = Name)) + 
+  geom_density()
+
+ggplot(normal_puzzles, aes(x=Chess_Lives, color = Name)) + 
+  geom_density()
+
+ggplot(normal_puzzles, aes(x=Timegussr_score, color = Name)) + 
+  geom_density()
+```
+
+## Discussion
+
+Looking at our confusion matrix we can see that the model is does well at identifying Cody and Myself. It boasts a sensitivity of 79% in identifying me and an 80% sensitivity in identifying Cody but quickly drops to a 56% sensitivity in identifying Tallen. The model is only as accurate as the differences between the three of us. The model performs well in Identifying Cody because with a high chess score and mid 20k timegussr score it is almost guaranteed to be him. It likely struggles to identify Tallen due to the width of his density distributions on several of the columns, leading to uncertainty within the model.
+
+Overall when looking at classifying players by their scores the model gets about \_\_\_\_\_% accuracy. If there were more columns of scores to look at this may improve the model accuracy given the chance of having a clearer categories or combinations of categories that can identify a player. One major issue with this project is that with identifying people with challenges most players will fall towards the center of the distribution leading to uncertainty. With more games the chance that any given player becomes a consistent outlier is higher so we get a better shot at classifying them correctly. I think that given the tools at our disposal that Naive Bayes was the best model to use however I can't help but think that machine learning may have performed better at identification. In reality it is probably best if we struggle to identify people from the data that they leave behind. In an era when privacy is a priority for many people a great predictive model may not be received well.
