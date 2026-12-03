@@ -24,13 +24,13 @@ This semester Tallen, Cody and I have been doing daily puzzle games to get our m
 
 Can a naive bayes model correctly predict a player from their daily puzzle game scores?
 
-## Data 
+## Data
 
 Our data was hand collected and put in a google sheet daily. School was the priority so some days have missing data for some players or no data at all. The data has 6 columns Name (name of player), Date, Wordle_Score (Calculated by subtracting your number of guesses from 7), Krillion_Score (Value given by the game), Chess_Lives (number of lives left on the daily chess puzzle), and Timeguessr Score (Value given by the game).
 
 The package googlesheets4 pulls the data directly from the google sheet.
 
-```{r}
+```{r, output = FALSE}
 sheet_url <- "https://docs.google.com/spreadsheets/d/1gxGf_Z80uFEjL-gd3jwDROnER9kvKS0WPJeoxzcBn9Q/edit?usp=sharing"
 
 puzzles <- read_sheet(sheet_url)
@@ -40,7 +40,7 @@ puzzles <- puzzles |>
   filter(Name != "Izack")
 ```
 
-### Data Cleaning 
+### Data Cleaning
 
 ```{r}
 puzzles$Chess_Lives <- gsub("N/A", 0, puzzles$Chess_Lives)
@@ -95,9 +95,9 @@ ggplot(normal_puzzles, aes(x = Date, y = Krillion_Score, color=Name))+
   geom_line() + 
   geom_point()
 
-ggplot(normal_puzzles, aes(x = Date, y = Chess_Lives, color=Name))+ 
-  geom_line() + 
-  geom_point()
+ggplot(normal_puzzles, aes(x = Date, y = Chess_Lives, fill=Name))+ 
+  geom_col() + 
+  facet_wrap(~Name)
 
 ggplot(normal_puzzles, aes(x = Date, y = Timegussr_score, color=Name))+ 
   geom_line() + 
@@ -119,12 +119,20 @@ normal_puzzles <- normal_puzzles |>
   mutate(predicted_name = predict(naive_model, newdata = normal_puzzles))
 ```
 
+Below is the confusion matrix that shows us the predictions of the model against the real values of the dataset.
+
 ```{r}
 normal_puzzles |> 
   tabyl(Name, predicted_name) |> 
   adorn_percentages("row") |> 
   adorn_pct_formatting(digits = 2) |> 
   adorn_ns()
+```
+
+```{r}
+cm <- table(normal_puzzles$Name, normal_puzzles$predicted_name)
+accuracy <- sum(diag(cm)) / sum(cm)
+print(accuracy)
 ```
 
 The rows are the actual value and the column is the perdicted value.
@@ -143,8 +151,18 @@ ggplot(normal_puzzles, aes(x=Timegussr_score, color = Name)) +
   geom_density()
 ```
 
+These are the normal distributions that show where individuals may be able to be classified.
+
+Here's an average individual we can see that at a rough average on all scores the model isn't sure between Tallen and myself.
+
+```{r, warning=FALSE}
+avg_person <- data.frame(Wordle_Score = 3, Krillion_Score = 280, Chess_Lives = 3, Timeguessr_score = 25000)
+
+predict(naive_model, newdata = avg_person, type = "raw")
+```
+
 ## Discussion
 
 Looking at our confusion matrix we can see that the model is does well at identifying Cody and Myself. It boasts a sensitivity of 79% in identifying me and an 80% sensitivity in identifying Cody but quickly drops to a 56% sensitivity in identifying Tallen. The model is only as accurate as the differences between the three of us. The model performs well in Identifying Cody because with a high chess score and mid 20k timegussr score it is almost guaranteed to be him. It likely struggles to identify Tallen due to the width of his density distributions on several of the columns, leading to uncertainty within the model.
 
-Overall when looking at classifying players by their scores the model gets about \_\_\_\_\_% accuracy. If there were more columns of scores to look at this may improve the model accuracy given the chance of having a clearer categories or combinations of categories that can identify a player. One major issue with this project is that with identifying people with challenges most players will fall towards the center of the distribution leading to uncertainty. With more games the chance that any given player becomes a consistent outlier is higher so we get a better shot at classifying them correctly. I think that given the tools at our disposal that Naive Bayes was the best model to use however I can't help but think that machine learning may have performed better at identification. In reality it is probably best if we struggle to identify people from the data that they leave behind. In an era when privacy is a priority for many people a great predictive model may not be received well.
+Overall when looking at classifying players by their scores the model gets about 74.5% accuracy. If there were more columns of scores to look at this may improve the model accuracy given the chance of having a clearer categories or combinations of categories that can identify a player. One major issue with this project is that with identifying people with challenges most players will fall towards the center of the distribution leading to uncertainty. With more games the chance that any given player becomes a consistent outlier is higher so we get a better shot at classifying them correctly. I think that given the tools at our disposal that Naive Bayes was the best model to use however I can't help but think that machine learning may have performed better at identification. In reality it is probably best if we struggle to identify people from the data that they leave behind. In an era when privacy is a priority for many people a great predictive model may not be received well.
